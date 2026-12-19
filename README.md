@@ -1,6 +1,13 @@
+<p align="center">
+  <img src="frontend_flutter/assets/images/finder_logo_3d.png" alt="Finder 3D Logo" width="140" />
+</p>
+
 # Finder — B2B Lead Intelligence & Public Profile Search Platform
 
 **Finder** aggregates publicly available professional and business data from authorized APIs, public web pages, and business registries into a unified, verified contact dossier across **Web, Android, Windows, macOS, and Linux**.
+
+- **Live Web App (GitHub Pages):** https://techdaddyhub.github.io/finder/
+- **Production App Downloads (Android APK/AAB, Windows, macOS, Linux, Web):** https://github.com/techdaddyhub/finder/releases/latest
 
 > **Compliance & Ethics Guardrail:** Finder strictly targets publicly accessible business and professional records (public websites, official APIs, and public business directories). Every lead card displays GDPR/CCPA data-source attribution, discovery timestamps, and `robots.txt` compliance status, with built-in per-domain rate limiting.
 

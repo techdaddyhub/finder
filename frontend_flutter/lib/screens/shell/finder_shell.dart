@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/motion/finder_motion.dart';
 import '../../core/theme/finder_colors.dart';
 import '../../core/theme/finder_theme.dart';
+import '../../core/widgets/finder_brand_logo.dart';
 import '../../providers/finder_providers.dart';
 
 class _NavDestination {
@@ -99,23 +100,9 @@ class FinderShell extends ConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(18, 18, 16, 14),
                       child: Row(
                         children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(11),
-                              gradient: const LinearGradient(
-                                colors: [
-                                  FinderColors.darkHighlight,
-                                  FinderColors.darkAccent,
-                                ],
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.radar_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
+                          const FinderBrandLogo(
+                            size: 40,
+                            borderRadius: 11,
                           ),
                           const SizedBox(width: 10),
                           Expanded(

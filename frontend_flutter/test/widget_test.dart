@@ -47,7 +47,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Command Search Hub'), findsOneWidget);
+        expect(find.text('Finder'), findsWidgets);
         expect(find.text('1-Click Industry Presets'), findsOneWidget);
         expect(find.text('Shipping & Logistics'), findsOneWidget);
         expect(find.text('Wine & Beverage'), findsOneWidget);

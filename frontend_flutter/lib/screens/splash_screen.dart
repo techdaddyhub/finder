@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/motion/finder_motion.dart';
 import '../core/theme/finder_colors.dart';
+import '../core/widgets/finder_brand_logo.dart';
 import '../providers/finder_providers.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -36,34 +37,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             RadarPulseRing(
-              size: 110,
+              size: 132,
               animate: !reducedMotion,
-              child: Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      FinderColors.darkHighlight,
-                      FinderColors.darkAccent,
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: FinderColors.darkAccent.withValues(alpha: 0.42),
-                      blurRadius: 26,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.radar_rounded,
-                  color: Colors.white,
-                  size: 34,
-                ),
+              child: const FinderBrandLogo(
+                size: 86,
+                borderRadius: 24,
+                glow: true,
               ),
             ),
             const SizedBox(height: 20),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/motion/finder_motion.dart';
 import '../../core/theme/finder_colors.dart';
+import '../../core/widgets/finder_brand_logo.dart';
 import '../../models/lead_dossier.dart';
 import '../../providers/finder_providers.dart';
 
@@ -98,11 +99,11 @@ class _CommandSearchHubScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           children: [
-            Icon(Icons.radar_rounded, color: colors.highlight, size: 22),
-            const SizedBox(width: 8),
-            const Text('Command Search Hub'),
+            FinderBrandLogo(size: 30, borderRadius: 8),
+            SizedBox(width: 10),
+            Text('Finder'),
           ],
         ),
         actions: [

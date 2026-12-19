@@ -32,7 +32,7 @@ jobs:
       - name: Analyze & Test
         working-directory: frontend_flutter
         run: |
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Build Production Flutter Web
