@@ -23,55 +23,61 @@ class FinderApiService {
   /// Streams leads live over FastAPI WebSocket `/ws/search`, falling back
   /// seamlessly to REST or the embedded multi-continent demo catalog if offline.
   Stream<LeadDossier> streamSearch(SearchFilters filters) async* {
-    try {
-      final wsBase = baseUrl
-          .replaceFirst('https://', 'wss://')
-          .replaceFirst('http://', 'ws://');
-      final channel = WebSocketChannel.connect(Uri.parse('$wsBase/ws/search'));
-      await channel.ready.timeout(const Duration(seconds: 2));
-      channel.sink.add(jsonEncode(filters.toApiJson()));
+    final skipLocalhostOnHttpsWeb = kIsWeb &&
+        Uri.base.scheme == 'https' &&
+        baseUrl.startsWith('http://localhost');
 
-      await for (final raw in channel.stream.timeout(const Duration(seconds: 6))) {
-        final decoded = jsonDecode(raw.toString()) as Map<String, dynamic>;
-        final event = decoded['event'] as String?;
-        if (event == 'lead' && decoded['lead'] is Map<String, dynamic>) {
-          yield LeadDossier.fromJson(decoded['lead'] as Map<String, dynamic>);
-        } else if (event == 'completed' || event == 'error') {
-          break;
-        }
-      }
-      await channel.sink.close();
-      return;
-    } catch (_) {
-      // Fallback to REST, then local multi-continent demo dataset
-    }
+    if (!skipLocalhostOnHttpsWeb) {
+      try {
+        final wsBase = baseUrl
+            .replaceFirst('https://', 'wss://')
+            .replaceFirst('http://', 'ws://');
+        final channel = WebSocketChannel.connect(Uri.parse('$wsBase/ws/search'));
+        await channel.ready.timeout(const Duration(seconds: 2));
+        channel.sink.add(jsonEncode(filters.toApiJson()));
 
-    try {
-      final resp = await http
-          .post(
-            Uri.parse('$baseUrl/api/v1/search'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(filters.toApiJson()),
-          )
-          .timeout(const Duration(seconds: 3));
-      if (resp.statusCode == 200) {
-        final body = jsonDecode(resp.body) as Map<String, dynamic>;
-        final leads = (body['leads'] as List<dynamic>? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(LeadDossier.fromJson);
-        for (final lead in leads) {
-          await Future<void>.delayed(const Duration(milliseconds: 45));
-          yield lead;
+        await for (final raw in channel.stream.timeout(const Duration(seconds: 6))) {
+          final decoded = jsonDecode(raw.toString()) as Map<String, dynamic>;
+          final event = decoded['event'] as String?;
+          if (event == 'lead' && decoded['lead'] is Map<String, dynamic>) {
+            yield LeadDossier.fromJson(decoded['lead'] as Map<String, dynamic>);
+          } else if (event == 'completed' || event == 'error') {
+            break;
+          }
         }
+        await channel.sink.close();
         return;
+      } catch (_) {
+        // Fallback to REST, then local multi-continent demo dataset
       }
-    } catch (_) {
-      // Offline / local fallback below
+
+      try {
+        final resp = await http
+            .post(
+              Uri.parse('$baseUrl/api/v1/search'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(filters.toApiJson()),
+            )
+            .timeout(const Duration(seconds: 3));
+        if (resp.statusCode == 200) {
+          final body = jsonDecode(resp.body) as Map<String, dynamic>;
+          final leads = (body['leads'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(LeadDossier.fromJson);
+          for (final lead in leads) {
+            await Future<void>.delayed(const Duration(milliseconds: 45));
+            yield lead;
+          }
+          return;
+        }
+      } catch (_) {
+        // Offline / local fallback below
+      }
     }
 
     final local = _filterLocalDemoLeads(filters);
     for (final lead in local) {
-      await Future<void>.delayed(const Duration(milliseconds: 55));
+      await Future<void>.delayed(const Duration(milliseconds: 45));
       yield lead;
     }
   }

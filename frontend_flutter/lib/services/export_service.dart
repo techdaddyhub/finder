@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:excel/excel.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 import '../models/lead_dossier.dart';
+import 'file_saver_stub.dart'
+    if (dart.library.io) 'file_saver_io.dart'
+    if (dart.library.js_interop) 'file_saver_web.dart';
 
 class ExportResult {
   const ExportResult({
@@ -127,7 +127,9 @@ class FinderExportService {
 
   static List<int> buildXlsxBytes(List<LeadDossier> leads, String listName) {
     final excel = Excel.createExcel();
-    final sheetName = listName.isEmpty ? 'FinderLeads' : listName.substring(0, listName.length > 28 ? 28 : listName.length);
+    final sheetName = listName.isEmpty
+        ? 'FinderLeads'
+        : listName.substring(0, listName.length > 28 ? 28 : listName.length);
     final sheet = excel[sheetName];
     sheet.appendRow(_headers.map((h) => TextCellValue(h)).toList());
     for (final lead in leads) {
@@ -145,38 +147,44 @@ class FinderExportService {
     final safeBase = listName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
     final fileName = '${safeBase.isEmpty ? 'finder_leads' : safeBase}.$format';
     late final List<int> bytes;
+    late final String mimeType;
     String? clipboardText;
 
     switch (format) {
       case 'csv':
         clipboardText = buildCsv(leads);
         bytes = utf8.encode(clipboardText);
+        mimeType = 'text/csv;charset=utf-8';
         break;
       case 'json':
         clipboardText = buildJson(leads);
         bytes = utf8.encode(clipboardText);
+        mimeType = 'application/json;charset=utf-8';
         break;
       case 'vcf':
         clipboardText = buildVCard(leads);
         bytes = utf8.encode(clipboardText);
+        mimeType = 'text/vcard;charset=utf-8';
         break;
       case 'xlsx':
         bytes = buildXlsxBytes(leads, listName);
+        mimeType =
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         break;
       default:
         clipboardText = buildCsv(leads);
         bytes = utf8.encode(clipboardText);
+        mimeType = 'text/csv;charset=utf-8';
     }
 
     String? savedPath;
-    if (!kIsWeb) {
-      try {
-        final dir = await getApplicationDocumentsDirectory();
-        final file = File('${dir.path}/$fileName');
-        await file.writeAsBytes(bytes, flush: true);
-        savedPath = file.path;
-      } catch (_) {}
-    }
+    try {
+      savedPath = await saveExportBytes(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: mimeType,
+      );
+    } catch (_) {}
 
     if (clipboardText != null && savedPath == null) {
       await Clipboard.setData(ClipboardData(text: clipboardText));
@@ -187,8 +195,8 @@ class FinderExportService {
       fileName: fileName,
       savedPath: savedPath,
       summary: savedPath != null
-          ? 'Exported ${leads.length} lead(s) to $savedPath'
-          : 'Exported ${leads.length} lead(s) (${format.toUpperCase()}) ready in clipboard',
+          ? 'Exported ${leads.length} lead(s) -> $savedPath'
+          : 'Exported ${leads.length} lead(s) (${format.toUpperCase()}) copied to clipboard',
     );
   }
 }

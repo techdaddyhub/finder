@@ -1,0 +1,16 @@
+services:
+  finder-api:
+    build:
+      context: ./backend_fastapi
+      dockerfile: Dockerfile
+    container_name: finder-api
+    restart: unless-stopped
+    ports:
+      - "${FINDER_PORT:-8000}:8000"
+    environment:
+      FINDER_ENABLE_DEMO: "${FINDER_ENABLE_DEMO:-true}"
+      FINDER_LIVE_DNS_MX: "${FINDER_LIVE_DNS_MX:-true}"
+      HUNTER_API_KEY: "${HUNTER_API_KEY:-}"
+      APOLLO_API_KEY: "${APOLLO_API_KEY:-}"
+      CLEARBIT_API_KEY: "${CLEARBIT_API_KEY:-}"
+      OPENCORPORATES_API_KEY: "${OPENCORPORATES_API_KEY:-}"
