@@ -1,0 +1,40 @@
+# Python / FastAPI
+backend_fastapi/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+frontend_flutter/build/
+frontend_flutter/ios/Pods/
+frontend_flutter/macos/Pods/
+frontend_flutter/android/.gradle/
+frontend_flutter/android/local.properties
+frontend_flutter/windows/flutter/ephemeral/
+frontend_flutter/linux/flutter/ephemeral/
+frontend_flutter/macos/Flutter/ephemeral/
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
