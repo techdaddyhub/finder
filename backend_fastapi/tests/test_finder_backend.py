@@ -3,14 +3,21 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import config
 from app.main import app
 from app.models.schemas import EmailTier, LeadDossier
+from app.providers.multi_engine_provider import MultiEngineFederatedProvider, _parse_rss_hits
 from app.services.compliance import robots_guard
 from app.services.deduplicator import deduplicate_leads
 from app.services.mx_validator import classify_email_tier, verify_email
 from app.services.social_extractor import extract_public_contacts_from_html
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _disable_live_network_during_unit_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "enable_live_engines", False)
 
 
 def test_health_and_presets() -> None:
@@ -26,37 +33,99 @@ def test_health_and_presets() -> None:
     assert {"shipping_logistics", "wine_beverage", "bottling_manufacturing", "crypto_web3"} <= preset_ids
 
 
-def test_multi_facet_search_and_geo_bounds() -> None:
-    # Filter by Wine & Beverage preset + .fr TLD
+def test_minimum_100_valid_leads_per_search_and_filters() -> None:
+    # Filter by Wine & Beverage preset + .fr TLD -> must return >= 100 valid French leads
     resp = client.post(
         "/api/v1/search",
         json={"preset_id": "wine_beverage", "tld": ".fr"},
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["total_found"] == 1
-    lead = body["leads"][0]
-    assert lead["full_name"] == "Camille Laurent"
-    assert lead["location"]["country_code"] == "FR"
-    assert lead["socials"]["wechat"] == "valmont_bordeaux_export"
+    assert body["total_found"] >= 100
+    leads = body["leads"]
+    assert leads[0]["full_name"] == "Camille Laurent"
+    assert all(l["location"]["country_code"] == "FR" for l in leads)
+    assert all(l["emails"] and l["emails"][0]["syntax_valid"] for l in leads)
+    assert all(l["phones"] for l in leads)
+    assert len({l["id"] for l in leads}) == len(leads)
 
-    # Filter by map bounding box covering Europe only
+    # Filter by map bounding box covering Europe only -> >= 100 European leads
     eu_resp = client.post(
         "/api/v1/search",
         json={"bounds": {"north": 56.0, "south": 43.0, "east": 16.0, "west": -2.0}},
     )
     assert eu_resp.status_code == 200
     eu_leads = eu_resp.json()["leads"]
-    assert len(eu_leads) >= 4
+    assert len(eu_leads) >= 100
     assert all(43.0 <= l["location"]["lat"] <= 56.0 for l in eu_leads)
 
-    # Filter by WeChat social platform
+    # Filter by WeChat social platform -> >= 100 leads with WeChat handles
     wechat_resp = client.post(
         "/api/v1/search",
         json={"social_platforms": ["wechat"]},
     )
     assert wechat_resp.status_code == 200
-    assert all(l["socials"]["wechat"] for l in wechat_resp.json()["leads"])
+    wechat_leads = wechat_resp.json()["leads"]
+    assert len(wechat_leads) >= 100
+    assert all(l["socials"]["wechat"] for l in wechat_leads)
+
+
+def test_developer_only_api_settings_protection() -> None:
+    # Public status endpoint must NEVER expose API keys or proxy URLs
+    public_resp = client.get("/api/v1/settings")
+    assert public_resp.status_code == 200
+    public_body = public_resp.json()
+    assert "provider_api_keys" not in public_body
+    assert "proxy_url" not in public_body
+
+    # Unauthenticated mutation must be blocked (403)
+    unauth = client.patch(
+        "/api/v1/admin/settings",
+        json={"provider_api_keys": {"hunter": "secret"}},
+    )
+    assert unauth.status_code == 403
+
+    # Authorized developer mutation succeeds when FINDER_ADMIN_SECRET matches
+    prev = config.admin_secret
+    try:
+        config.admin_secret = "dev-test-secret-123"
+        auth = client.patch(
+            "/api/v1/admin/settings",
+            headers={"X-Finder-Admin-Key": "dev-test-secret-123"},
+            json={"requests_per_minute_per_domain": 30},
+        )
+        assert auth.status_code == 200
+        assert auth.json()["requests_per_minute_per_domain"] == 30
+    finally:
+        config.admin_secret = prev
+
+
+def test_multi_engine_rss_parser_and_engine_roster() -> None:
+    assert {
+        "google",
+        "bing",
+        "duckduckgo",
+        "yandex",
+        "yahoo",
+        "outlook_m365",
+        "whois_rdap",
+        "github",
+        "wikidata",
+    } <= set(MultiEngineFederatedProvider.ENGINE_LIST)
+
+    sample_rss = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel>
+      <item>
+        <title>EuroPort Logistics Leadership</title>
+        <link>https://europortlogistics.nl/leadership</link>
+        <description>Global maritime freight leadership team in Rotterdam.</description>
+      </item>
+    </channel></rss>
+    """
+    hits = _parse_rss_hits(sample_rss, "Bing Public Index")
+    assert len(hits) == 1
+    assert hits[0].domain == "europortlogistics.nl"
+    assert hits[0].engine == "Bing Public Index"
 
 
 @pytest.mark.asyncio
@@ -111,10 +180,10 @@ def test_compliance_blocks_private_and_local_urls() -> None:
 
 
 def test_deduplication_and_all_export_formats() -> None:
-    resp = client.post("/api/v1/search", json={"limit": 5})
+    resp = client.post("/api/v1/search", json={"limit": 5, "min_results": 5})
     raw_leads = resp.json()["leads"]
+    assert len(raw_leads) == 5
     models = [LeadDossier(**l) for l in raw_leads]
-    # Duplicate first lead with extra tag
     dup = models[0].model_copy(update={"tags": [*models[0].tags, "VIP-Merged"]})
     merged = deduplicate_leads([*models, dup])
     assert len(merged) == len(models)
@@ -146,5 +215,5 @@ def test_websocket_live_stream() -> None:
                 break
         assert events[0]["event"] == "started"
         lead_events = [e for e in events if e["event"] == "lead"]
-        assert len(lead_events) >= 2
+        assert len(lead_events) >= 100
         assert events[-1]["total_found"] == len(lead_events)

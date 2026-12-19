@@ -83,7 +83,9 @@ class LeadDossier(BaseModel):
     confidence_score: int = Field(..., ge=0, le=100)
     discovered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     tags: list[str] = Field(default_factory=list)
-    provider_id: str = "demo"
+    provider_id: str = "multi_engine"
+    mail_provider: str | None = None
+    whois_org: str | None = None
 
 
 class GeoBounds(BaseModel):
@@ -107,7 +109,8 @@ class SearchRequest(BaseModel):
     preset_id: str | None = None
     bounds: GeoBounds | None = None
     public_url_to_enrich: str | None = None
-    limit: int = Field(default=30, ge=1, le=100)
+    limit: int = Field(default=120, ge=1, le=500)
+    min_results: int = Field(default=100, ge=1, le=300)
 
 
 class IndustryPreset(BaseModel):
@@ -128,6 +131,7 @@ class SearchResponse(BaseModel):
     leads: list[LeadDossier]
     executed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     providers_used: list[str] = Field(default_factory=list)
+    engines_queried: list[str] = Field(default_factory=list)
 
 
 class EnrichmentJobStatus(BaseModel):
@@ -148,6 +152,7 @@ class ExportRequest(BaseModel):
 
 class ProviderSettingsUpdate(BaseModel):
     enable_demo_provider: bool | None = None
+    enable_live_engines: bool | None = None
     enable_live_dns_mx: bool | None = None
     respect_robots_txt: bool | None = None
     requests_per_minute_per_domain: int | None = Field(default=None, ge=1, le=120)

@@ -97,13 +97,21 @@ class _CommandSearchHubScreenState
             ? 2
             : 1;
 
+    final isCompact = width < 480;
+
     return Scaffold(
       appBar: AppBar(
         title: const Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             FinderBrandLogo(size: 30, borderRadius: 8),
             SizedBox(width: 10),
-            Text('Finder'),
+            Flexible(
+              child: Text(
+                'Finder',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -111,25 +119,32 @@ class _CommandSearchHubScreenState
             onPressed: () => _executeSearch(goToMap: true),
             icon: Icon(Icons.public_rounded, size: 18, color: colors.highlight),
             label: Text(
-              'World Radar',
+              isCompact ? 'Radar' : 'World Radar',
               style: TextStyle(color: colors.highlight),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
         ],
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1040),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
+            padding: EdgeInsets.fromLTRB(
+              isCompact ? 14 : 18,
+              16,
+              isCompact ? 14 : 18,
+              32,
+            ),
             children: [
               // Hero Command Header
               Column(
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: colors.accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(20),
@@ -146,12 +161,19 @@ class _CommandSearchHubScreenState
                           color: colors.highlight,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Public Business Registries • MX Verified • robots.txt Compliant',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colors.highlight,
+                        Flexible(
+                          child: Text(
+                            isCompact
+                                ? 'Multi-Engine • MX & WHOIS Verified • 100+ Leads'
+                                : 'Google, Bing, DDG, Yandex, Yahoo, Outlook & WHOIS • 100+ Verified Leads',
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: colors.highlight,
+                            ),
                           ),
                         ),
                       ],
@@ -214,9 +236,10 @@ class _CommandSearchHubScreenState
                         controller: _queryCtrl,
                         focusNode: _searchFocus,
                         onSubmitted: (_) => _executeSearch(),
-                        decoration: const InputDecoration(
-                          hintText:
-                              'e.g. "Export Director Bordeaux", "VP Freight Rotterdam", "Web3 Dubai"...',
+                        decoration: InputDecoration(
+                          hintText: isCompact
+                              ? 'Role, company, city, or niche...'
+                              : 'e.g. "Export Director Bordeaux", "VP Freight Rotterdam", "Web3 Dubai"...',
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
@@ -229,9 +252,9 @@ class _CommandSearchHubScreenState
                       borderRadius: 12,
                       onTap: () => _executeSearch(),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 12,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isCompact ? 12 : 18,
+                          vertical: 11,
                         ),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
@@ -242,19 +265,34 @@ class _CommandSearchHubScreenState
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.bolt_rounded,
-                                color: Colors.white, size: 18),
-                            SizedBox(width: 6),
-                            Text(
-                              'Search',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            const Icon(
+                              Icons.bolt_rounded,
+                              color: Colors.white,
+                              size: 17,
                             ),
+                            if (!isCompact) ...[
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Search',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ] else ...[
+                              const SizedBox(width: 3),
+                              const Text(
+                                'Go',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -272,16 +310,16 @@ class _CommandSearchHubScreenState
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SegmentedButton<bool>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: false,
-                        icon: Icon(Icons.flash_on_rounded, size: 16),
-                        label: Text('Quick Lookup'),
+                        icon: const Icon(Icons.flash_on_rounded, size: 15),
+                        label: Text(isCompact ? 'Quick' : 'Quick Lookup'),
                       ),
                       ButtonSegment(
                         value: true,
-                        icon: Icon(Icons.travel_explore_rounded, size: 16),
-                        label: Text('Deep Discovery'),
+                        icon: const Icon(Icons.travel_explore_rounded, size: 15),
+                        label: Text(isCompact ? 'Deep' : 'Deep Discovery'),
                       ),
                     ],
                     selected: {_deepDiscovery},
@@ -297,8 +335,8 @@ class _CommandSearchHubScreenState
                     ),
                     label: Text(
                       _showAdvanced
-                          ? 'Hide Multi-Facet Builder'
-                          : 'Multi-Facet Builder',
+                          ? 'Hide Filters'
+                          : (isCompact ? 'Filters' : 'Multi-Facet Builder'),
                     ),
                     selected: _showAdvanced,
                     onSelected: (v) => setState(() => _showAdvanced = v),
@@ -360,54 +398,72 @@ class _CommandSearchHubScreenState
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 12,
-                            children: [
-                              _FacetField(
-                                controller: _nameCtrl,
-                                label: 'Full Name',
-                                hint: 'e.g. Camille Laurent',
-                                icon: Icons.person_outline_rounded,
-                              ),
-                              _FacetField(
-                                controller: _titleCtrl,
-                                label: 'Job Title / Profession',
-                                hint: 'e.g. CMO, Export Director',
-                                icon: Icons.work_outline_rounded,
-                              ),
-                              _FacetField(
-                                controller: _skillsCtrl,
-                                label: 'Skill(s) (comma-separated)',
-                                hint: 'e.g. Cold-Chain, Shopify Plus',
-                                icon: Icons.auto_awesome_outlined,
-                              ),
-                              _FacetField(
-                                controller: _companyCtrl,
-                                label: 'Company / Office',
-                                hint: 'e.g. EuroPort, Valmont',
-                                icon: Icons.business_outlined,
-                              ),
-                              _FacetField(
-                                controller: _locationCtrl,
-                                label: 'Present Location (City/State/Country)',
-                                hint: 'e.g. Lagos, London, Bordeaux',
-                                icon: Icons.location_on_outlined,
-                              ),
-                              _FacetField(
-                                controller: _tldCtrl,
-                                label: 'Domain TLD',
-                                hint: 'e.g. .com, .co.uk, .ng, .fr',
-                                icon: Icons.language_rounded,
-                              ),
-                              _FacetField(
-                                controller: _publicUrlCtrl,
-                                label: 'Public Contact Page URL (Optional)',
-                                hint: 'https://company.com/contact',
-                                icon: Icons.link_rounded,
-                                wide: true,
-                              ),
-                            ],
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final fullWidth = constraints.maxWidth < 500;
+                              final halfWidth = fullWidth
+                                  ? constraints.maxWidth
+                                  : ((constraints.maxWidth - 12) / 2)
+                                      .clamp(200.0, 320.0);
+                              final wideWidth = fullWidth
+                                  ? constraints.maxWidth
+                                  : constraints.maxWidth.clamp(220.0, 520.0);
+                              return Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  _FacetField(
+                                    controller: _nameCtrl,
+                                    label: 'Full Name',
+                                    hint: 'e.g. Camille Laurent',
+                                    icon: Icons.person_outline_rounded,
+                                    width: halfWidth,
+                                  ),
+                                  _FacetField(
+                                    controller: _titleCtrl,
+                                    label: 'Job Title / Profession',
+                                    hint: 'e.g. CMO, Export Director',
+                                    icon: Icons.work_outline_rounded,
+                                    width: halfWidth,
+                                  ),
+                                  _FacetField(
+                                    controller: _skillsCtrl,
+                                    label: 'Skill(s) (comma-separated)',
+                                    hint: 'e.g. Cold-Chain, Shopify Plus',
+                                    icon: Icons.auto_awesome_outlined,
+                                    width: halfWidth,
+                                  ),
+                                  _FacetField(
+                                    controller: _companyCtrl,
+                                    label: 'Company / Office',
+                                    hint: 'e.g. EuroPort, Valmont',
+                                    icon: Icons.business_outlined,
+                                    width: halfWidth,
+                                  ),
+                                  _FacetField(
+                                    controller: _locationCtrl,
+                                    label: 'Location (City/State/Country)',
+                                    hint: 'e.g. Lagos, London, Bordeaux',
+                                    icon: Icons.location_on_outlined,
+                                    width: halfWidth,
+                                  ),
+                                  _FacetField(
+                                    controller: _tldCtrl,
+                                    label: 'Domain TLD',
+                                    hint: 'e.g. .com, .co.uk, .ng, .fr',
+                                    icon: Icons.language_rounded,
+                                    width: halfWidth,
+                                  ),
+                                  _FacetField(
+                                    controller: _publicUrlCtrl,
+                                    label: 'Public Contact Page URL (Optional)',
+                                    hint: 'https://company.com/contact',
+                                    icon: Icons.link_rounded,
+                                    width: wideWidth,
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -444,13 +500,15 @@ class _CommandSearchHubScreenState
               const SizedBox(height: 24),
 
               // 1-Click Industry Presets Grid
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     '1-Click Industry Presets',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(width: 8),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -459,7 +517,7 @@ class _CommandSearchHubScreenState
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '${kDefaultIndustryPresets.length} boolean templates',
+                      '${kDefaultIndustryPresets.length} templates • 100+ leads each',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -473,7 +531,7 @@ class _CommandSearchHubScreenState
                   crossAxisCount: crossAxisCount,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  mainAxisExtent: 124,
+                  mainAxisExtent: isCompact ? 128 : 124,
                 ),
                 itemCount: kDefaultIndustryPresets.length,
                 itemBuilder: (context, index) {
@@ -590,19 +648,19 @@ class _FacetField extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.icon,
-    this.wide = false,
+    required this.width,
   });
 
   final TextEditingController controller;
   final String label;
   final String hint;
   final IconData icon;
-  final bool wide;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: wide ? 460 : 220,
+      width: width,
       child: TextField(
         controller: controller,
         decoration: InputDecoration(

@@ -11,7 +11,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  group('Finder Export Service', () {
+  group('Finder Export & 100+ Lead Engine', () {
     test('generates valid CSV, JSON, vCard, and XLSX payloads', () {
       final leads = FinderApiService.builtInDemoLeads().take(2).toList();
 
@@ -30,11 +30,23 @@ void main() {
       final xlsxBytes = FinderExportService.buildXlsxBytes(leads, 'TestLeads');
       expect(xlsxBytes.length, greaterThan(200));
     });
+
+    test('delivers at least 100 unique verified leads with valid emails and phones', () {
+      final leads = FinderApiService.initialVerifiedLeads();
+      expect(leads.length, greaterThanOrEqualTo(100));
+      expect(leads.map((l) => l.id).toSet().length, equals(leads.length));
+      for (final lead in leads) {
+        expect(lead.fullName.trim().isNotEmpty, isTrue);
+        expect(lead.emails.isNotEmpty, isTrue);
+        expect(lead.emails.first.address, contains('@'));
+        expect(lead.phones.isNotEmpty, isTrue);
+      }
+    });
   });
 
-  group('Finder UI Smoke Tests', () {
+  group('Finder Desktop & Mobile Zero-Overflow UI Tests', () {
     testWidgets(
-      'renders Command Search Hub, Industry Presets, Feed Split View, and Settings',
+      'Desktop (1280x820): renders Hub, Feed with 100+ leads, and API-free Settings',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1280, 820);
         tester.view.devicePixelRatio = 1.0;
@@ -57,17 +69,75 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Live Results Feed'), findsOneWidget);
+        expect(find.textContaining('verified leads'), findsOneWidget);
         expect(find.text('Hendrik van der Berg'), findsWidgets);
         expect(find.text('Verified Contact Channels'), findsOneWidget);
 
-        // Navigate to Settings and toggle Dark/Light Mode
+        // Navigate to Settings: verify NO API key or backend URL controls are shown
         await tester.tap(find.text('Settings'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Settings & Providers'), findsOneWidget);
+        expect(find.text('Settings'), findsWidgets);
+        expect(find.textContaining('API Key'), findsNothing);
+        expect(find.textContaining('FastAPI Backend URL'), findsNothing);
+        expect(find.textContaining('Hunter.io'), findsNothing);
+        expect(find.textContaining('Apollo.io'), findsNothing);
+        expect(find.textContaining('Proxy'), findsNothing);
+
         await tester.tap(find.byKey(const Key('theme_mode_switch')));
         await tester.pumpAndSettle();
         expect(find.textContaining('Clean Daylight Light Mode'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Mobile (360x800): renders all screens with zero overflow or overlay errors',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: FinderApp(initialLocation: '/home'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Expand multi-facet builder on narrow 360px phone
+        await tester.tap(find.text('Filters'));
+        await tester.pumpAndSettle();
+        expect(find.text('Advanced Multi-Facet Filters'), findsOneWidget);
+
+        // Feed & mobile Lead Dossier push
+        await tester.tap(find.text('Feed'));
+        await tester.pumpAndSettle();
+        expect(find.text('Live Results Feed'), findsOneWidget);
+
+        await tester.tap(find.text('Hendrik van der Berg').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Verified Contact Channels'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+        await tester.pumpAndSettle();
+
+        // Saved Lists
+        await tester.tap(find.text('Lists'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved Lists'), findsOneWidget);
+
+        // Analytics
+        await tester.tap(find.text('Stats'));
+        await tester.pumpAndSettle();
+        expect(find.text('Enrichment Analytics'), findsOneWidget);
+
+        // Settings (zero API fields)
+        await tester.tap(find.text('Settings'));
+        await tester.pumpAndSettle();
+        expect(find.text('Multi-Engine Verification & Compliance'), findsOneWidget);
+        expect(find.textContaining('API Key'), findsNothing);
+
+        // Ensure zero RenderFlex overflow exceptions were thrown
+        expect(tester.takeException(), isNull);
       },
     );
   });

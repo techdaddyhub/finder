@@ -28,35 +28,51 @@ class AnalyticsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _MetricCard(
-                label: 'Queries Executed',
-                value: '${analytics.queriesExecuted}',
-                icon: Icons.bolt_rounded,
-                accent: colors.highlight,
-              ),
-              _MetricCard(
-                label: 'Verified Leads Indexed',
-                value: '${analytics.totalLeadsIndexed}',
-                icon: Icons.groups_rounded,
-                accent: colors.accent,
-              ),
-              _MetricCard(
-                label: 'MX Verification Rate',
-                value: '${analytics.verifiedEmailRate}%',
-                icon: Icons.done_all_rounded,
-                accent: FinderColors.darkHighlight,
-              ),
-              _MetricCard(
-                label: 'Countries Covered',
-                value: '${analytics.countryBreakdown.length}',
-                icon: Icons.public_rounded,
-                accent: FinderColors.tier2Amber,
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 900
+                  ? 4
+                  : constraints.maxWidth >= 520
+                      ? 2
+                      : 2;
+              final cardWidth =
+                  ((constraints.maxWidth - (cols - 1) * 12) / cols)
+                      .clamp(140.0, 280.0);
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _MetricCard(
+                    width: cardWidth,
+                    label: 'Queries Executed',
+                    value: '${analytics.queriesExecuted}',
+                    icon: Icons.bolt_rounded,
+                    accent: colors.highlight,
+                  ),
+                  _MetricCard(
+                    width: cardWidth,
+                    label: 'Verified Leads',
+                    value: '${analytics.totalLeadsIndexed}',
+                    icon: Icons.groups_rounded,
+                    accent: colors.accent,
+                  ),
+                  _MetricCard(
+                    width: cardWidth,
+                    label: 'MX Verification',
+                    value: '${analytics.verifiedEmailRate}%',
+                    icon: Icons.done_all_rounded,
+                    accent: FinderColors.darkHighlight,
+                  ),
+                  _MetricCard(
+                    width: cardWidth,
+                    label: 'Countries Covered',
+                    value: '${analytics.countryBreakdown.length}',
+                    icon: Icons.public_rounded,
+                    accent: FinderColors.tier2Amber,
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 18),
 
@@ -120,12 +136,14 @@ class AnalyticsScreen extends ConsumerWidget {
 
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
+    required this.width,
     required this.label,
     required this.value,
     required this.icon,
     required this.accent,
   });
 
+  final double width;
   final String label;
   final String value;
   final IconData icon;
@@ -134,10 +152,10 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 220,
+      width: width,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -145,14 +163,21 @@ class _MetricCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: FinderTheme.metricStyle(
                   context,
-                  fontSize: 26,
+                  fontSize: 24,
                   color: accent,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ),
         ),
@@ -227,7 +252,7 @@ class _AnimatedBarRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           SizedBox(
-            width: 30,
+            width: 44,
             child: Text(
               '$count',
               textAlign: TextAlign.right,

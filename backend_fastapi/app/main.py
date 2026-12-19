@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
+import hmac
+
+from fastapi import FastAPI, Header, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import config
@@ -22,8 +24,8 @@ app = FastAPI(
     title=config.app_name,
     version=config.version,
     description=(
-        "Public-only B2B Lead Intelligence & Profile Search Engine with async MX verification, "
-        "geocoding normalization, robots.txt compliance, and real-time WebSocket streaming."
+        "Public-only B2B Lead Intelligence & Multi-Engine Search Platform with async MX verification, "
+        "Outlook/M365 & WHOIS/RDAP enrichment, robots.txt compliance, and real-time WebSocket streaming."
     ),
 )
 
@@ -36,13 +38,20 @@ app.add_middleware(
 )
 
 
+def _require_developer_admin(admin_key: str | None) -> None:
+    if not config.admin_secret or not admin_key or not hmac.compare_digest(admin_key, config.admin_secret):
+        raise HTTPException(
+            status_code=403,
+            detail="Developer authorization required. API configuration is restricted to server administrators.",
+        )
+
+
 @app.get("/health")
 async def health() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "finder-backend",
         "version": config.version,
-        "demo_provider_enabled": config.enable_demo_provider,
         "robots_txt_enforced": config.respect_robots_txt,
     }
 
@@ -108,37 +117,32 @@ async def export_leads(request: ExportRequest) -> Response:
 @app.get("/api/v1/analytics", response_model=AnalyticsSummary)
 async def get_analytics() -> AnalyticsSummary:
     if not orchestrator.indexed_leads and config.enable_demo_provider:
-        await orchestrator.execute_search(SearchRequest(limit=30))
+        await orchestrator.execute_search(SearchRequest(limit=100, min_results=100))
     return orchestrator.get_analytics()
 
 
 @app.get("/api/v1/settings")
-async def get_settings() -> dict[str, object]:
-    masked_keys = {
-        k: ("configured" if v else "") for k, v in config.provider_api_keys.items()
-    }
+async def get_public_status() -> dict[str, object]:
+    """Public read-only compliance status; never exposes API keys, backend URLs, or proxies."""
     return {
-        "enable_demo_provider": config.enable_demo_provider,
-        "enable_live_dns_mx": config.enable_live_dns_mx,
-        "respect_robots_txt": config.respect_robots_txt,
+        "version": config.version,
+        "robots_txt_enforced": config.respect_robots_txt,
         "requests_per_minute_per_domain": config.requests_per_minute_per_domain,
-        "proxy_url": config.proxy_url,
-        "provider_api_keys": masked_keys,
-        "providers": [
-            {
-                "id": p.provider_id,
-                "name": p.display_name,
-                "enabled": p.is_enabled(),
-            }
-            for p in orchestrator.providers
-        ],
     }
 
 
-@app.patch("/api/v1/settings")
-async def update_settings(update: ProviderSettingsUpdate) -> dict[str, object]:
+@app.patch("/api/v1/admin/settings")
+async def update_developer_settings(
+    update: ProviderSettingsUpdate,
+    x_finder_admin_key: str | None = Header(default=None),
+) -> dict[str, object]:
+    """Developer-only server configuration endpoint protected by FINDER_ADMIN_SECRET."""
+    _require_developer_admin(x_finder_admin_key)
+
     if update.enable_demo_provider is not None:
         config.enable_demo_provider = update.enable_demo_provider
+    if update.enable_live_engines is not None:
+        config.enable_live_engines = update.enable_live_engines
     if update.enable_live_dns_mx is not None:
         config.enable_live_dns_mx = update.enable_live_dns_mx
     if update.respect_robots_txt is not None:
@@ -151,7 +155,14 @@ async def update_settings(update: ProviderSettingsUpdate) -> dict[str, object]:
         for key, value in update.provider_api_keys.items():
             if key in config.provider_api_keys:
                 config.provider_api_keys[key] = value.strip()
-    return await get_settings()
+
+    return {
+        "status": "updated",
+        "enable_live_engines": config.enable_live_engines,
+        "enable_live_dns_mx": config.enable_live_dns_mx,
+        "respect_robots_txt": config.respect_robots_txt,
+        "requests_per_minute_per_domain": config.requests_per_minute_per_domain,
+    }
 
 
 @app.websocket("/ws/search")

@@ -250,7 +250,9 @@ class LeadDossier {
     required this.confidenceScore,
     required this.discoveredAt,
     this.tags = const [],
-    this.providerId = 'demo',
+    this.providerId = 'multi_engine',
+    this.mailProvider,
+    this.whoisOrg,
   });
 
   final String id;
@@ -270,6 +272,8 @@ class LeadDossier {
   final DateTime discoveredAt;
   final List<String> tags;
   final String providerId;
+  final String? mailProvider;
+  final String? whoisOrg;
 
   EmailChannel? get primaryEmail => emails.isNotEmpty ? emails.first : null;
   bool get hasVerifiedTier1Email =>
@@ -319,7 +323,9 @@ class LeadDossier {
       tags: (json['tags'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
-      providerId: json['provider_id'] as String? ?? 'demo',
+      providerId: json['provider_id'] as String? ?? 'multi_engine',
+      mailProvider: json['mail_provider'] as String?,
+      whoisOrg: json['whois_org'] as String?,
     );
   }
 
@@ -341,6 +347,8 @@ class LeadDossier {
         'discovered_at': discoveredAt.toIso8601String(),
         'tags': tags,
         'provider_id': providerId,
+        if (mailProvider != null) 'mail_provider': mailProvider,
+        if (whoisOrg != null) 'whois_org': whoisOrg,
       };
 }
 
@@ -479,7 +487,8 @@ class SearchFilters {
         if (bounds != null) 'bounds': bounds!.toJson(),
         if (publicUrlToEnrich.trim().isNotEmpty)
           'public_url_to_enrich': publicUrlToEnrich.trim(),
-        'limit': 50,
+        'limit': 120,
+        'min_results': 100,
       };
 }
 
@@ -539,60 +548,20 @@ class SavedCampaignList {
 
 class FinderAppSettings {
   const FinderAppSettings({
-    this.backendUrl = 'http://localhost:8000',
     this.isDarkMode = true,
     this.reducedMotion = false,
-    this.respectRobotsTxt = true,
-    this.enableDemoProvider = true,
-    this.enableLiveDnsMx = false,
-    this.requestsPerMinute = 20,
-    this.proxyUrl = '',
-    this.hunterApiKey = '',
-    this.apolloApiKey = '',
-    this.clearbitApiKey = '',
-    this.openCorporatesApiKey = '',
   });
 
-  final String backendUrl;
   final bool isDarkMode;
   final bool reducedMotion;
-  final bool respectRobotsTxt;
-  final bool enableDemoProvider;
-  final bool enableLiveDnsMx;
-  final int requestsPerMinute;
-  final String proxyUrl;
-  final String hunterApiKey;
-  final String apolloApiKey;
-  final String clearbitApiKey;
-  final String openCorporatesApiKey;
 
   FinderAppSettings copyWith({
-    String? backendUrl,
     bool? isDarkMode,
     bool? reducedMotion,
-    bool? respectRobotsTxt,
-    bool? enableDemoProvider,
-    bool? enableLiveDnsMx,
-    int? requestsPerMinute,
-    String? proxyUrl,
-    String? hunterApiKey,
-    String? apolloApiKey,
-    String? clearbitApiKey,
-    String? openCorporatesApiKey,
   }) {
     return FinderAppSettings(
-      backendUrl: backendUrl ?? this.backendUrl,
       isDarkMode: isDarkMode ?? this.isDarkMode,
       reducedMotion: reducedMotion ?? this.reducedMotion,
-      respectRobotsTxt: respectRobotsTxt ?? this.respectRobotsTxt,
-      enableDemoProvider: enableDemoProvider ?? this.enableDemoProvider,
-      enableLiveDnsMx: enableLiveDnsMx ?? this.enableLiveDnsMx,
-      requestsPerMinute: requestsPerMinute ?? this.requestsPerMinute,
-      proxyUrl: proxyUrl ?? this.proxyUrl,
-      hunterApiKey: hunterApiKey ?? this.hunterApiKey,
-      apolloApiKey: apolloApiKey ?? this.apolloApiKey,
-      clearbitApiKey: clearbitApiKey ?? this.clearbitApiKey,
-      openCorporatesApiKey: openCorporatesApiKey ?? this.openCorporatesApiKey,
     );
   }
 }

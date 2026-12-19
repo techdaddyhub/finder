@@ -13,12 +13,11 @@ final localCacheProvider = Provider<LocalCacheService>((ref) {
 });
 
 class SettingsNotifier extends StateNotifier<FinderAppSettings> {
-  SettingsNotifier(this._cache, this._api) : super(const FinderAppSettings()) {
+  SettingsNotifier(this._cache) : super(const FinderAppSettings()) {
     _hydrate();
   }
 
   final LocalCacheService _cache;
-  final FinderApiService _api;
 
   Future<void> _hydrate() async {
     final prefs = await _cache.loadUiPrefs();
@@ -34,7 +33,6 @@ class SettingsNotifier extends StateNotifier<FinderAppSettings> {
       isDark: next.isDarkMode,
       reducedMotion: next.reducedMotion,
     );
-    await _api.syncSettings(next);
   }
 
   Future<void> toggleDarkMode() async {
@@ -50,7 +48,6 @@ final settingsProvider =
     StateNotifierProvider<SettingsNotifier, FinderAppSettings>((ref) {
   return SettingsNotifier(
     ref.read(localCacheProvider),
-    ref.read(apiServiceProvider),
   );
 });
 
@@ -103,17 +100,22 @@ class SearchFeedState {
 class SearchFeedNotifier extends StateNotifier<SearchFeedState> {
   SearchFeedNotifier(this._api, this._cache)
       : super(
-          SearchFeedState(
-            leads: FinderApiService.builtInDemoLeads(),
-            selectedLeadId: FinderApiService.builtInDemoLeads().first.id,
-          ),
+          _initialFeedState(),
         ) {
     _loadHistory();
   }
 
+  static SearchFeedState _initialFeedState() {
+    final leads = FinderApiService.initialVerifiedLeads();
+    return SearchFeedState(
+      leads: leads,
+      selectedLeadId: leads.isNotEmpty ? leads.first.id : null,
+    );
+  }
+
   final FinderApiService _api;
   final LocalCacheService _cache;
-  StreamSubscription<LeadDossier>? _streamSub;
+  StreamSubscription<List<LeadDossier>>? _streamSub;
 
   Future<void> _loadHistory() async {
     final hist = await _cache.loadSearchHistory();
@@ -162,18 +164,23 @@ class SearchFeedNotifier extends StateNotifier<SearchFeedState> {
     );
 
     final collected = <LeadDossier>[];
-    _streamSub = _api.streamSearch(activeFilters).listen(
-      (lead) {
-        collected.add(lead);
+    _streamSub = _api.streamSearchBatched(activeFilters).listen(
+      (batch) {
+        if (batch.isEmpty) return;
+        collected.addAll(batch);
         state = state.copyWith(
           leads: List<LeadDossier>.unmodifiable(collected),
           selectedLeadId:
-              collected.length == 1 ? lead.id : state.selectedLeadId,
-          newestLeadId: lead.id,
+              state.selectedLeadId ?? collected.first.id,
+          newestLeadId: batch.last.id,
         );
       },
       onDone: () {
-        state = state.copyWith(isStreaming: false);
+        state = state.copyWith(
+          isStreaming: false,
+          selectedLeadId:
+              collected.isNotEmpty ? collected.first.id : state.selectedLeadId,
+        );
       },
       onError: (_) {
         state = state.copyWith(isStreaming: false);
@@ -281,7 +288,7 @@ final analyticsProvider = Provider<AnalyticsData>((ref) {
   final feed = ref.watch(searchFeedProvider);
   final leads = feed.leads.isNotEmpty
       ? feed.leads
-      : FinderApiService.builtInDemoLeads();
+      : FinderApiService.initialVerifiedLeads();
 
   final verified =
       leads.where((l) => l.emails.any((e) => e.mxVerified)).length;

@@ -239,11 +239,13 @@ class LeadDossierDrawer extends ConsumerWidget {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Row(
+                                  const SizedBox(height: 3),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
                                       _TierBadge(tier: email.tier),
-                                      const SizedBox(width: 6),
                                       Text(
                                         email.mxVerified
                                             ? 'MX Verified'
@@ -253,6 +255,18 @@ class LeadDossierDrawer extends ConsumerWidget {
                                             .bodySmall
                                             ?.copyWith(fontSize: 11),
                                       ),
+                                      if (lead.mailProvider != null &&
+                                          lead.mailProvider!.isNotEmpty)
+                                        Text(
+                                          '• ${lead.mailProvider!}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                fontSize: 11,
+                                                color: colors.highlight,
+                                              ),
+                                        ),
                                     ],
                                   ),
                                 ],
@@ -339,71 +353,83 @@ class LeadDossierDrawer extends ConsumerWidget {
                 _DossierBubble(
                   title: 'Public Social & Messaging Accounts',
                   icon: Icons.hub_outlined,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: lead.socials.activeEntries.map((entry) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.inputFill,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: colors.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              entry.label,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: colors.highlight,
-                              ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final maxValWidth =
+                          (constraints.maxWidth - 135).clamp(90.0, 180.0);
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: lead.socials.activeEntries.map((entry) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
                             ),
-                            const SizedBox(width: 6),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 165),
-                              child: Text(
-                                entry.value
-                                    .replaceFirst(RegExp(r'^https?://(www\.)?'), ''),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: FinderTheme.dataStyle(
-                                  context,
-                                  fontSize: 12,
-                                ),
-                              ),
+                            decoration: BoxDecoration(
+                              color: colors.inputFill,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: colors.border),
                             ),
-                            const SizedBox(width: 6),
-                            CopyMorphButton(value: entry.value, compact: true),
-                            if (!entry.isCopyOnly &&
-                                entry.value.startsWith('http')) ...[
-                              const SizedBox(width: 4),
-                              InkWell(
-                                onTap: () async {
-                                  final uri = Uri.tryParse(entry.value);
-                                  if (uri != null) {
-                                    await launchUrl(
-                                      uri,
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  }
-                                },
-                                child: Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 15,
-                                  color: colors.textSecondary,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  entry.label,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: colors.highlight,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ],
-                        ),
+                                const SizedBox(width: 6),
+                                ConstrainedBox(
+                                  constraints:
+                                      BoxConstraints(maxWidth: maxValWidth),
+                                  child: Text(
+                                    entry.value.replaceFirst(
+                                      RegExp(r'^https?://(www\.)?'),
+                                      '',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: FinderTheme.dataStyle(
+                                      context,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                CopyMorphButton(
+                                  value: entry.value,
+                                  compact: true,
+                                ),
+                                if (!entry.isCopyOnly &&
+                                    entry.value.startsWith('http')) ...[
+                                  const SizedBox(width: 4),
+                                  InkWell(
+                                    onTap: () async {
+                                      final uri = Uri.tryParse(entry.value);
+                                      if (uri != null) {
+                                        await launchUrl(
+                                          uri,
+                                          mode: LaunchMode.externalApplication,
+                                        );
+                                      }
+                                    },
+                                    child: Icon(
+                                      Icons.open_in_new_rounded,
+                                      size: 15,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       );
-                    }).toList(),
+                    },
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -539,12 +565,16 @@ class _DossierBubble extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: colors.highlight),
               const SizedBox(width: 7),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: colors.highlight,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: colors.highlight,
+                  ),
                 ),
               ),
             ],

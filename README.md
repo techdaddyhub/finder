@@ -32,9 +32,17 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Production Docker
+### Production Docker & Developer-Only API Configuration
+All third-party search & enrichment API keys (Google CSE, Bing, Yandex, SerpAPI, Outlook Graph, WhoisXML, GitHub, Hunter, Apollo, Clearbit, OpenCorporates) and `FINDER_ADMIN_SECRET` are **server-side developer-only** and hidden from end-user apps. Copy `backend_fastapi/.env.example` to `backend_fastapi/.env` on your server before starting Docker:
+
 ```bash
+cp backend_fastapi/.env.example backend_fastapi/.env
 docker compose -f docker-compose.prod.yml up -d --build
+```
+
+To point production client builds at your deployed backend without exposing the URL in Settings, build Flutter with:
+```bash
+flutter build web --release --base-href /finder/ --dart-define=FINDER_API_URL=https://api.yourdomain.com
 ```
 
 - Swagger API Docs: `http://localhost:8000/docs`

@@ -100,16 +100,21 @@ class _SavedListsScreenState extends ConsumerState<SavedListsScreen> {
           l.location.country.toLowerCase().contains(q);
     }).toList();
 
+    final isCompact = MediaQuery.sizeOf(context).width < 480;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved Lists & CRM Workspace'),
+        title: Text(
+          isCompact ? 'Saved Lists' : 'Saved Lists & CRM Workspace',
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           FilledButton.icon(
             onPressed: _showCreateListDialog,
             icon: const Icon(Icons.create_new_folder_outlined, size: 17),
-            label: const Text('New Folder'),
+            label: Text(isCompact ? 'New' : 'New Folder'),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
         ],
       ),
       body: ListView(

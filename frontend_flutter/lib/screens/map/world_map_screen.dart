@@ -50,6 +50,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     final colors = context.finderColors;
     final feed = ref.watch(searchFeedProvider);
     final reducedMotion = ref.watch(settingsProvider).reducedMotion;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 560;
 
     final allLeads = feed.leads;
     final leads = _activeIndustry == null
@@ -61,7 +63,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
         : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
 
     final markers = leads.map((lead) {
-      final isNewest = feed.newestLeadId == lead.id || feed.isStreaming;
+      final isNewest = feed.newestLeadId == lead.id;
       final isFocused = _focusedLead?.id == lead.id;
 
       return Marker(
@@ -131,7 +133,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                       .map(
                         (l) => CircleMarker(
                           point: LatLng(l.location.lat, l.location.lng),
-                          radius: 36,
+                          radius: 34,
                           color:
                               FinderColors.darkHighlight.withValues(alpha: 0.22),
                           borderStrokeWidth: 1.5,
@@ -170,7 +172,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                           '${clusterMarkers.length}',
                           style: FinderTheme.dataStyle(
                             context,
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                           ),
@@ -183,58 +185,99 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             ],
           ),
 
-          // Floating Glassmorphic Filter Bar
+          // Top Floating Glassmorphic Filter Bar (mobile-safe, zero overflow)
           SafeArea(
+            bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isCompact ? 10 : 12,
+                      vertical: isCompact ? 8 : 10,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.surfaceElevated.withValues(alpha: 0.84),
-                      borderRadius: BorderRadius.circular(18),
+                      color: colors.surfaceElevated.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: colors.border),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.radar_rounded,
-                                color: colors.highlight, size: 20),
-                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.radar_rounded,
+                              color: colors.highlight,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Global Lead Radar • ${leads.length} pinned',
+                                isCompact
+                                    ? 'Radar • ${leads.length} leads'
+                                    : 'Global Lead Radar • ${leads.length} pinned',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: FinderTheme.dataStyle(
                                   context,
-                                  fontSize: 13.5,
+                                  fontSize: isCompact ? 12.5 : 13.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                            FilterChip(
-                              avatar: const Icon(Icons.blur_on_rounded, size: 15),
-                              label: const Text('Heatmap'),
-                              selected: _showHeatmap,
-                              onSelected: (v) =>
-                                  setState(() => _showHeatmap = v),
-                            ),
                             const SizedBox(width: 6),
-                            OutlinedButton.icon(
-                              onPressed: () => context.go('/feed'),
-                              icon: const Icon(Icons.view_list_rounded, size: 16),
-                              label: const Text('List'),
-                            ),
+                            if (isCompact) ...[
+                              IconButton.filledTonal(
+                                tooltip: 'Toggle Heatmap',
+                                visualDensity: VisualDensity.compact,
+                                isSelected: _showHeatmap,
+                                onPressed: () =>
+                                    setState(() => _showHeatmap = !_showHeatmap),
+                                icon: Icon(
+                                  Icons.blur_on_rounded,
+                                  size: 18,
+                                  color: _showHeatmap
+                                      ? colors.highlight
+                                      : colors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton.outlined(
+                                tooltip: 'Open List View',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => context.go('/feed'),
+                                icon: const Icon(
+                                  Icons.view_list_rounded,
+                                  size: 18,
+                                ),
+                              ),
+                            ] else ...[
+                              FilterChip(
+                                avatar:
+                                    const Icon(Icons.blur_on_rounded, size: 15),
+                                label: const Text('Heatmap'),
+                                selected: _showHeatmap,
+                                onSelected: (v) =>
+                                    setState(() => _showHeatmap = v),
+                              ),
+                              const SizedBox(width: 6),
+                              OutlinedButton.icon(
+                                onPressed: () => context.go('/feed'),
+                                icon: const Icon(
+                                  Icons.view_list_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('List'),
+                              ),
+                            ],
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -242,7 +285,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ChoiceChip(
-                                  label: const Text('All Industries'),
+                                  visualDensity: VisualDensity.compact,
+                                  label: const Text('All'),
                                   selected: _activeIndustry == null,
                                   onSelected: (_) =>
                                       setState(() => _activeIndustry = null),
@@ -252,6 +296,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(right: 6),
                                   child: ChoiceChip(
+                                    visualDensity: VisualDensity.compact,
                                     label: Text(preset.name),
                                     selected: _activeIndustry == preset.niche,
                                     onSelected: (_) => setState(
@@ -270,150 +315,173 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             ),
           ),
 
-          // "Search this area" Floating Action Pill
-          Positioned(
-            bottom: _focusedLead != null ? 168 : 20,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: TactilePress(
-                reducedMotion: reducedMotion,
-                borderRadius: 24,
-                onTap: _searchVisibleArea,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        FinderColors.darkAccent,
-                        FinderColors.darkHighlight,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.35),
-                        blurRadius: 16,
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.my_location_rounded,
-                          color: Colors.white, size: 17),
-                      SizedBox(width: 8),
-                      Text(
-                        'Search this area',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
+          // Bottom Stacked Controls: "Search this area" cleanly above focused card (zero overlap!)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TactilePress(
+                      reducedMotion: reducedMotion,
+                      borderRadius: 24,
+                      onTap: _searchVisibleArea,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Focused Lead Pin Preview Card
-          if (_focusedLead != null)
-            Positioned(
-              left: 14,
-              right: 14,
-              bottom: 14,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Card(
-                    elevation: 6,
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor:
-                                colors.accent.withValues(alpha: 0.2),
-                            child: Text(
-                              _focusedLead!.initials,
-                              style: FinderTheme.metricStyle(
-                                context,
-                                fontSize: 15,
-                                color: colors.highlight,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              FinderColors.darkAccent,
+                              FinderColors.darkHighlight,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              blurRadius: 14,
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.my_location_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            SizedBox(width: 7),
+                            Text(
+                              'Search this area',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_focusedLead != null) ...[
+                      const SizedBox(height: 10),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: Card(
+                          elevation: 6,
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  _focusedLead!.fullName,
-                                  style: Theme.of(context).textTheme.titleMedium,
+                                Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 21,
+                                      backgroundColor:
+                                          colors.accent.withValues(alpha: 0.2),
+                                      child: Text(
+                                        _focusedLead!.initials,
+                                        style: FinderTheme.metricStyle(
+                                          context,
+                                          fontSize: 14,
+                                          color: colors.highlight,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _focusedLead!.fullName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                                ?.copyWith(fontSize: 15),
+                                          ),
+                                          Text(
+                                            '${_focusedLead!.jobTitle} • ${_focusedLead!.company}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${_focusedLead!.location.shortLabel} • ${_focusedLead!.primaryEmail?.address ?? ''}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: FinderTheme.dataStyle(
+                                              context,
+                                              fontSize: 11.5,
+                                              color: colors.highlight,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  '${_focusedLead!.jobTitle} • ${_focusedLead!.company}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${_focusedLead!.location.shortLabel} • ${_focusedLead!.primaryEmail?.address ?? ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: FinderTheme.dataStyle(
-                                    context,
-                                    fontSize: 12,
-                                    color: colors.highlight,
-                                  ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          setState(() => _focusedLead = null),
+                                      child: const Text('Dismiss'),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    FilledButton.icon(
+                                      onPressed: () {
+                                        final lead = _focusedLead!;
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => Scaffold(
+                                              body: SafeArea(
+                                                child: LeadDossierDrawer(
+                                                  lead: lead,
+                                                  showCloseButton: true,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      icon: const Icon(
+                                        Icons.badge_outlined,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Open Dossier'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FilledButton(
-                                onPressed: () {
-                                  final lead = _focusedLead!;
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => Scaffold(
-                                        body: SafeArea(
-                                          child: LeadDossierDrawer(
-                                            lead: lead,
-                                            showCloseButton: true,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: const Text('Dossier'),
-                              ),
-                              TextButton(
-                                onPressed: () =>
-                                    setState(() => _focusedLead = null),
-                                child: const Text('Dismiss'),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                    ],
+                  ],
                 ),
               ),
             ),
+          ),
         ],
       ),
     );
